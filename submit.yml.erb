@@ -1,7 +1,7 @@
 <%-
-  cpus = bih_cpus.to_i
-  mem = bih_mem.to_i
-  days = bih_days.to_i
+  cpus = num_cpus.to_i
+  mem = mem_gb.to_i
+  hours = num_hours.to_i
 -%>
 ---
 batch_connect:
@@ -15,8 +15,9 @@ batch_connect:
     echo "==="
     cat container.sh
     echo "==="
+    module load apptainer/1.4.2-1
     chmod u+x container.sh
-    export SINGULARITY_BINDPATH="/fast,/data/gpfs-1,/opt/ood,/opt/irods-externals,/srv,/var,/run/user/$(id -u)"
+    export APPTAINER_BINDPATH="/rs1,/share,/gpfs_common,/rsstu,/gpfs_backup,/usr/local/usrapps,/run/user/$(id -u)"
     singularity run /fast/users/barbosae_c/work/singularity-igv-2.9.0.sif $(readlink -f container.sh)
 script:
   native:
@@ -25,6 +26,8 @@ script:
     - "--mem"
     - "<%= mem %>"
     - "--partition"
-    - "<%= bih_partition %>"
+    - "<%= igv_queue %>"
+    - "--qos"
+    = "<%= igv_qos %>"
     - "--time"
-    - "<%= days %>-0"
+    - "0-<%= hours %>"
