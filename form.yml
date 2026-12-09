@@ -14,8 +14,8 @@ attributes:
       - **compute_partners** — partner queue access (requires a QOS), up to 10 days
       - **compute / normal** — general nodes (all Hazel users), up to 4 days
     options:
-      - [ "compute_partners (p_brc)", "compute_partners:p_brc" ]
-      - [ "compute (normal)", "compute:normal" ]
+      - [ "compute_partners", "compute_partners:p_brc" ]
+      - [ "compute", "compute:normal" ]
   igv_qos:
     widget: "text_field"
     label: "Specify QOS"
