@@ -1,8 +1,8 @@
 ---
-name: IGV 2.9.0
+name: IGV 2.19.9
 category: Interactive Apps
 subcategory: Data Viewers
 role: batch_connect
 description: |
-  This app will launch IGV 2.9.0 on the BIH cluser inside XFCE.
-
+  Launches the Integrative Genomics Viewer (IGV) 2.19.9 in an XFCE desktop on a
+  Hazel compute node. Maintained by the NC State Bioinformatics Research Center (BRC).

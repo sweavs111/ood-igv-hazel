@@ -1,10 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=IGV 2.9.0
-Comment=IGV
-Exec=/opt/igv/2.9.0/igv.sh
-Path=/opt/igv/2.9.0
-Icon=/opt/igv/2.9.0/IGV_64.png
-Terminal=true
-Categories=Data Viewers;
+Name=IGV 2.19.9
+Comment=Integrative Genomics Viewer
+Exec=igv
+Icon=/opt/igv/igv.png
+Terminal=false
+Categories=Science;Biology;
 StartupNotify=true

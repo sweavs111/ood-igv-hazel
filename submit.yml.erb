@@ -1,30 +1,29 @@
 <%-
-  cpus = bih_cpus.to_i
-  mem = bih_mem.to_i
-  days = bih_days.to_i
+  partition, qos = igv_queue.split(":")
+  image = "/usr/local/usrapps/nfcore/backend/igv/igv-ood-desktop-2.19.9.sif"
 -%>
 ---
 batch_connect:
   template: vnc
+  # Both live inside the container image (see tools/igv-ood-desktop in the
+  # BRC custom_container_module repo); /opt/TurboVNC is OOD's default.
+  websockify_cmd: "/opt/websockify/run"
+  # Everything OOD generates for the job (VNC setup, template/script.sh,
+  # cleanup) is written to container.sh and run inside the image, because
+  # Hazel's compute nodes have no VNC server or desktop environment.
   script_wrapper: |
-    set -x
-    cat << "EOF" >container.sh
-    set -x
+    module load apptainer/1.4.2-1
+    cat << "CONTAINER_EOF" > container.sh
     %s
-    EOF
-    echo "==="
-    cat container.sh
-    echo "==="
+    CONTAINER_EOF
     chmod u+x container.sh
-    export SINGULARITY_BINDPATH="/fast,/data/gpfs-1,/opt/ood,/opt/irods-externals,/srv,/var,/run/user/$(id -u)"
-    singularity run /fast/users/barbosae_c/work/singularity-igv-2.9.0.sif $(readlink -f container.sh)
+    export APPTAINER_BINDPATH="/share,/rs1,/rsstu,/gpfs_common,/gpfs_backup,/usr/local/usrapps"
+    apptainer exec "<%= image %>" /bin/bash "$(readlink -f container.sh)"
 script:
   native:
-    - "--cpus-per-task"
-    - "<%= cpus %>"
-    - "--mem"
-    - "<%= mem %>"
-    - "--partition"
-    - "<%= bih_partition %>"
-    - "--time"
-    - "<%= days %>-0"
+    - "--nodes=1"
+    - "--ntasks=1"
+    - "--cpus-per-task=<%= num_cores.to_i %>"
+    - "--mem=<%= mem_gb.to_i %>G"
+    - "--partition=<%= partition %>"
+    - "--qos=<%= qos %>"

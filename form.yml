@@ -1,41 +1,59 @@
 ---
-cluster: "research"
+cluster: "hazel"
 form:
-  - bih_cpus
-  - bih_mem
-  - bih_days
-  - bih_partition
+  - igv_genome
+  - igv_queue
+  - num_cores
+  - mem_gb
+  - bc_num_hours
+  - bc_email_on_started
 attributes:
-  bih_cpus:
+  igv_genome:
+    widget: "text_field"
+    label: "Genome (optional)"
+    value: ""
+    required: false
+    placeholder: "/share/mygroup/me/refs/genome.fa"
+    help: |
+      Full path to a genome on Hazel to open at startup: a FASTA file
+      (`.fa`/`.fasta`, plain or bgzip-compressed with `.fai` + `.gzi`
+      indexes), an IGV `.json` genome, `.2bit`, or GenBank `.gbk`. A plain
+      FASTA without an index gets one created next to it if that folder is
+      writable (otherwise run `samtools faidx` first). Ordinary gzip
+      (`.gz` without `.gzi`) does not work. Leave blank to start with no genome
+      and use **Genomes > Load Genome from File** in IGV. Compute nodes have
+      no internet, so IGV's hosted genomes (hg38 etc.) cannot be downloaded.
+  igv_queue:
+    widget: select
+    label: "Partition / QOS"
+    help: |
+      - **compute_partners / p_brc** — BRC partner nodes (BRC members only), up to 10 days
+      - **compute / normal** — general nodes (all Hazel users), up to 4 days
+    options:
+      - [ "compute_partners (p_brc)", "compute_partners:p_brc" ]
+      - [ "compute (normal)", "compute:normal" ]
+  num_cores:
     widget: "number_field"
     label: "Number of cores"
-    value: 4
-    help: Number of cores to allocate.
+    value: 2
+    help: IGV is mostly single-threaded; 2-4 cores is plenty.
     min: 1
     max: 32
     step: 1
-  bih_mem:
+  mem_gb:
     widget: "number_field"
-    label: "Memory [GiB]"
-    value: 4
-    help: Memory to allocate for job.
-    min: 1
-    max: 128
-  bih_days:
-    widget: "number_field"
-    label: "Running time [days]"
-    value: 1
-    help: Number of days to run.
-    min: 1
-    max: 14
-    step: 1
-  bih_partition:
-    widget: select
-    label: "partition to run in"
-    value: "long"
+    label: "Memory [GB]"
+    value: 16
     help: |
-      - **medium** - at most 7 days available (up to 128 cores in all jobs)
-      - **long** - at most 28 days available (upt o 32 cores in all jobs)
-    options:
-      - [ "medium", "medium" ]
-      - [ "long", "long" ]
+      Memory for the job. IGV's Java heap is set to 80% of this automatically.
+      Large BAM/CRAM views and many tracks need more.
+    min: 4
+    max: 250
+    step: 1
+  bc_num_hours:
+    label: "Running time [hours]"
+    value: 4
+    help: "Max 240 h on compute_partners (p_brc), 96 h on compute (normal)."
+    min: 1
+    max: 240
+    step: 1

@@ -1,7 +1,15 @@
 #!/usr/bin/env bash
 
+# Runs INSIDE the igv-ood-desktop container (see submit.yml.erb).
+
 # Set working directory to home directory
 cd "${HOME}"
+
+# /run/user/$UID does not exist for batch jobs on Hazel; give D-Bus and
+# XFCE a private runtime dir, then start a session bus (xfconfd needs it).
+export XDG_RUNTIME_DIR="$(mktemp -d)"
+chmod 700 "${XDG_RUNTIME_DIR}"
+eval "$(dbus-launch --sh-syntax)"
 
 #
 # Launch Xfce Window Manager and Panel
@@ -13,10 +21,72 @@ cd "${HOME}"
   export XDG_DATA_HOME="<%= session.staged_root.join("share") %>"
   export XDG_CACHE_HOME="$(mktemp -d)"
   set -x
-  xfwm4 --compositor=off --daemon --sm-client-disable
+  xfwm4 --compositor=off --sm-client-disable &
   xsetroot -solid "#D3D3D3"
-  xfsettingsd --sm-client-disable
-  xfce4-panel --sm-client-disable
+  xfsettingsd --sm-client-disable &
+  xfce4-panel --sm-client-disable &
+  wait
 ) &
+
+#
+# IGV preferences for this session. Compute nodes have no internet, so
+# IGV must not try to download its OAuth config, the igv.org genome list,
+# or its default genome (hg38). It starts with no genome unless one was
+# given on the form; users can also use Genomes > Load Genome from File.
+#
+IGV_LOG="<%= session.staged_root.join("igv.log") %>"
+export IGV_PREFS="<%= session.staged_root.join("igv_prefs.properties") %>"
+cp /opt/igv/hazel/prefs.properties "${IGV_PREFS}"
+
+# Optional shared genome list for Genomes > Load Genome from Server
+# (TSV: menu name <tab> path to .json/.fa <tab> genome id). Until it
+# exists, use an empty local list so that menu never goes online.
+IGV_GENOME_LIST="/usr/local/usrapps/brc/igv_genomes/genomes.tsv"
+if [[ ! -r "${IGV_GENOME_LIST}" ]]; then
+  IGV_GENOME_LIST="<%= session.staged_root.join("igv_genomes.tsv") %>"
+  : > "${IGV_GENOME_LIST}"
+fi
+{
+  echo "IGV.genome.sequence.dir=${IGV_GENOME_LIST}"
+  echo "DEFAULT_GENOME_KEY="
+} >> "${IGV_PREFS}"
+
+# Genome from the form. Read through a quoted heredoc so spaces, quotes or
+# $ in the path can't break the script.
+IGV_GENOME="$(cat << 'IGV_GENOME_EOF'
+<%= context.igv_genome.to_s.strip %>
+IGV_GENOME_EOF
+)"
+IGV_GENOME="${IGV_GENOME/#\~/$HOME}"
+igv_args=()
+warnings=()
+warn() { echo "WARNING: $*"; warnings+=("$*"); }
+# Each failure below was checked on Hazel: IGV either says nothing (missing
+# file, plain gzip) or shows several error dialogs (read-only, no index)
+# and ends up with an empty genome, so catch them before launching.
+if [[ -n "${IGV_GENOME}" ]]; then
+  if [[ ! -f "${IGV_GENOME}" || ! -r "${IGV_GENOME}" ]]; then
+    warn "Genome '${IGV_GENOME}' is not a readable file, so IGV started without a genome. Use Genomes > Load Genome from File."
+  elif [[ "${IGV_GENOME}" == *.gz && ( ! -e "${IGV_GENOME}.fai" || ! -e "${IGV_GENOME}.gzi" ) ]]; then
+    warn "IGV can't open '${IGV_GENOME}': a gzipped FASTA must be compressed with bgzip and have .fai and .gzi index files next to it ('samtools faidx' creates both for a bgzip file). Or decompress it to your scratch space (gunzip -c genome.fa.gz > genome.fa) and load that. IGV started without a genome."
+  elif [[ "${IGV_GENOME}" =~ \.(fa|fasta|fna|fas)$ && ! -e "${IGV_GENOME}.fai" && ! -w "$(dirname "${IGV_GENOME}")" ]]; then
+    warn "'${IGV_GENOME}' has no .fai index and IGV can't create one because that folder isn't writable. Copy the FASTA to your scratch space (or run 'samtools faidx' on a copy) and load that. IGV started without a genome."
+  else
+    igv_args=(-g "${IGV_GENOME}")
+    echo "Genome: ${IGV_GENOME}"
+  fi
+fi
+
+# Start IGV right away; it can be relaunched from the Applications menu.
+# Heap is 80% of the job memory (see /usr/local/bin/igv in the image).
+sleep 2
+igv "${igv_args[@]}" > "${IGV_LOG}" 2>&1 &
+
+# Show any genome problems on the desktop, not just in the job log
+if (( ${#warnings[@]} > 0 )); then
+  printf '%s\n\n' "${warnings[@]}" > "${IGV_LOG%.log}_warnings.txt"
+  xfce4-terminal --hold --title "IGV genome warning" --geometry 100x12 \
+    -x cat "${IGV_LOG%.log}_warnings.txt" &
+fi
 
 sleep infinity
