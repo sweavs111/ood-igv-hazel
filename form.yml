@@ -1,12 +1,12 @@
 ---
-cluster: "research"
+cluster: "hazel"
 form:
-  - bih_cpus
-  - bih_mem
-  - bih_days
-  - bih_partition
+  - hazel_cpus
+  - hazel_mem
+  - hazel_hours
+  - hazel_partition
 attributes:
-  bih_cpus:
+  hazel_cpus:
     widget: "number_field"
     label: "Number of cores"
     value: 4
@@ -14,28 +14,28 @@ attributes:
     min: 1
     max: 32
     step: 1
-  bih_mem:
+  hazel_mem:
     widget: "number_field"
     label: "Memory [GiB]"
     value: 4
     help: Memory to allocate for job.
     min: 1
     max: 128
-  bih_days:
+  hazel_days:
     widget: "number_field"
-    label: "Running time [days]"
+    label: "Running time [hours]"
     value: 1
-    help: Number of days to run.
+    help: Number of hours to run.
     min: 1
-    max: 14
+    max: 10
     step: 1
-  bih_partition:
+  hazel_partition:
     widget: select
     label: "partition to run in"
-    value: "long"
+    value: "compute"
     help: |
       - **medium** - at most 7 days available (up to 128 cores in all jobs)
-      - **long** - at most 28 days available (upt o 32 cores in all jobs)
+      - **long** - at most 28 days available (up to 32 cores in all jobs)
     options:
       - [ "medium", "medium" ]
       - [ "long", "long" ]
