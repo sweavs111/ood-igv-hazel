@@ -1,27 +1,31 @@
 ---
 cluster: "hazel"
 form:
-  - hazel_cpus
-  - hazel_mem
-  - hazel_hours
-  - hazel_partition
+  - igv_queue
+  - igv_qos
+  - num_hours
+  - num_cpus
+  - mem_gb
 attributes:
-  hazel_cpus:
-    widget: "number_field"
-    label: "Number of cores"
-    value: 4
-    help: Number of cores to allocate.
-    min: 1
-    max: 32
-    step: 1
-  hazel_mem:
-    widget: "number_field"
-    label: "Memory [GiB]"
-    value: 4
-    help: Memory to allocate for job.
-    min: 1
-    max: 128
-  hazel_days:
+  igv_queue:
+    widget: select
+    label: "Partition / QOS"
+    help: |
+      - **compute_partners** — partner queue access (requires a QOS), up to 10 days
+      - **compute / normal** — general nodes (all Hazel users), up to 4 days
+    options:
+      - [ "compute_partners (p_brc)", "compute_partners:p_brc" ]
+      - [ "compute (normal)", "compute:normal" ]
+  igv_qos:
+    widget: "text_field"
+    label: "Specify QOS"
+    help: |
+      - Specify QOS for **compute_partners** partition,
+      - short -- default (2 hour limit)
+      - long -- requires partner access (10 day limit)
+      - p_brc -- requires BRC access (10 day limit)
+      value: short
+  num_hours:
     widget: "number_field"
     label: "Running time [hours]"
     value: 1
@@ -29,13 +33,20 @@ attributes:
     min: 1
     max: 10
     step: 1
-  hazel_partition:
-    widget: select
-    label: "partition to run in"
-    value: "compute"
-    help: |
-      - **medium** - at most 7 days available (up to 128 cores in all jobs)
-      - **long** - at most 28 days available (up to 32 cores in all jobs)
-    options:
-      - [ "medium", "medium" ]
-      - [ "long", "long" ]
+  num_cpus:
+    widget: "number_field"
+    label: "Number of cores"
+    value: 4
+    help: Number of cores to allocate.
+    min: 1
+    max: 32
+    step: 1
+  mem_gb:
+    widget: "number_field"
+    label: "Memory [GiB]"
+    value: 4
+    help: Memory to allocate for job.
+    min: 1
+    max: 128
+
+
