@@ -1,0 +1,189 @@
+Bootstrap: docker
+From: ubuntu:24.04
+
+# ------------------------------------------------------------
+# IGV desktop image for the Hazel Open OnDemand IGV app
+# (repo: https://github.com/sweavs111/ood-igv-hazel).
+#
+# Unlike the other tools/ images this is NOT a CLI module: OOD's
+# batch_connect "vnc" template runs its whole VNC session inside it
+# (`apptainer exec <sif> bash container.sh`). Build with DEPLOY=false,
+# then move the .sif to /usr/local/usrapps/nfcore/backend/igv/ (chmod 644),
+# where the app's submit.yml.erb expects it.
+#
+# What OOD's vnc template needs from the image, and where it gets it:
+#   - TurboVNC at /opt/TurboVNC/bin (vncserver, vncpasswd, Xvnc) — OOD's
+#     default vnc_cmd uses TurboVNC-only flags (-nohttpd, -noxstartup, ...)
+#   - websockify at /opt/websockify/run (OOD's default websockify_cmd),
+#     also on PATH as /usr/local/bin/websockify
+#   - hostname, nc/lsof (port probing), timeout, xauth
+#   - an X session: XFCE (xfwm4, xfce4-panel, xfsettingsd, xfce4-terminal)
+# IGV itself: upstream Linux build with its bundled Java 21, at /opt/igv,
+# launched via the /usr/local/bin/igv wrapper below.
+#
+# Base is Ubuntu, not EL9: under Hazel's unprivileged (fakeroot) build,
+# rpm fails to unpack packages ("Error unpacking rpm package"), while
+# apt/dpkg works — see build log for job 2508138.
+# ------------------------------------------------------------
+
+%labels
+    Maintainer sdweave2@ncsu.edu
+    Source https://github.com/igvteam/igv
+    Version 2.19.9
+    TurboVNC 3.3.2
+    Websockify 0.13.0
+
+%help
+    IGV 2.19.9 desktop (XFCE + TurboVNC + websockify) for Open OnDemand on Hazel.
+
+    Usage:
+        apptainer run igv-ood-desktop-2.19.9.sif [igv options]
+
+    The IGV heap size defaults to 80% of the Slurm job's memory
+    ($SLURM_MEM_PER_NODE), or 8g outside a job. Override with IGV_XMX, e.g.:
+        IGV_XMX=16g apptainer run igv-ood-desktop-2.19.9.sif
+
+    Compute nodes have no internet, so IGV is started with a preferences
+    override (IGV_PREFS, default /opt/igv/hazel/prefs.properties) that stops
+    its startup downloads. Load genomes from local FASTA/JSON files.
+
+    Example (inside an OOD VNC session):
+        apptainer exec igv-ood-desktop-2.19.9.sif igv
+
+%post -c /bin/bash
+    set -euo pipefail
+    export DEBIAN_FRONTEND=noninteractive
+
+    IGV_VERSION=2.19.9
+    TURBOVNC_VERSION=3.3.2
+    WEBSOCKIFY_VERSION=0.13.0
+
+    # Hazel bind-mount points
+    mkdir -p /rs1 /share /home /usr/local/usrapps /gpfs_common /rsstu /gpfs_backup
+
+    apt-get update -qq
+    apt-get install -y --no-install-recommends \
+        xfwm4 xfce4-panel xfce4-session xfce4-settings xfce4-terminal xfconf \
+        xfdesktop4 thunar adwaita-icon-theme hicolor-icon-theme \
+        dbus-x11 x11-xserver-utils xauth xdg-utils \
+        fonts-dejavu fonts-liberation fontconfig \
+        libxext6 libxrender1 libxtst6 libxi6 libxrandr2 libgl1 libegl1 \
+        python3 python3-pip python3-numpy \
+        hostname procps netcat-openbsd lsof coreutils findutils \
+        curl ca-certificates unzip
+
+    # TurboVNC (installs to /opt/TurboVNC)
+    curl -fsSL -o /tmp/turbovnc.deb \
+        "https://github.com/TurboVNC/turbovnc/releases/download/${TURBOVNC_VERSION}/turbovnc_${TURBOVNC_VERSION}_amd64.deb"
+    apt-get install -y --no-install-recommends /tmp/turbovnc.deb
+    rm -f /tmp/turbovnc.deb
+    # OOD's vnc template passes -nohttpd, which TurboVNC 3.x no longer accepts
+    # (Xvnc aborts: "Unrecognized option: -nohttpd"). Drop it in a wrapper
+    # kept in the same bin dir so vncserver still finds Xvnc next to itself.
+    mv /opt/TurboVNC/bin/vncserver /opt/TurboVNC/bin/vncserver.turbovnc
+    cat > /opt/TurboVNC/bin/vncserver << 'EOF'
+#!/bin/bash
+args=()
+for a in "$@"; do [[ "$a" == "-nohttpd" ]] || args+=("$a"); done
+exec /opt/TurboVNC/bin/vncserver.turbovnc "${args[@]}"
+EOF
+    chmod 755 /opt/TurboVNC/bin/vncserver
+
+    # websockify — OOD's default websockify_cmd is /opt/websockify/run
+    python3 -m pip install --break-system-packages --no-cache-dir "websockify==${WEBSOCKIFY_VERSION}"
+    mkdir -p /opt/websockify
+    printf '#!/bin/bash\nexec /usr/local/bin/websockify "$@"\n' > /opt/websockify/run
+    chmod 755 /opt/websockify/run
+
+    # IGV with its bundled JDK 21
+    cd /tmp
+    curl -fsSL -o igv.zip \
+        "https://data.broadinstitute.org/igv/projects/downloads/${IGV_VERSION%.*}/IGV_Linux_${IGV_VERSION}_WithJava.zip"
+    unzip -q igv.zip
+    mv "IGV_Linux_${IGV_VERSION}" /opt/igv
+    rm -f igv.zip
+    chmod -R a+rX /opt/igv
+    # Menu icon for the OOD desktop entry
+    unzip -p /opt/igv/lib/igv.jar org/broad/igv/ui/resources/IGV_64.png > /opt/igv/igv.png
+    test -s /opt/igv/igv.png
+
+    # Compute nodes have no outbound internet. At startup IGV downloads its
+    # Google OAuth config from igv.org (PROVISIONING_URL_DEFAULT), which
+    # hangs ~2 min on a TCP timeout and then aborts startup behind an error
+    # dialog. Point it at this local placeholder instead (it only has to
+    # pass IGV's shape check; an empty {} crashes IGV). Google sign-in can't
+    # work from a compute node anyway.
+    mkdir -p /opt/igv/hazel
+    cat > /opt/igv/hazel/oauth_disabled.json << 'EOF'
+{"installed": {"client_id": "disabled-on-hazel-compute-nodes", "client_secret": "none",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth", "token_uri": "https://oauth2.googleapis.com/token"}}
+EOF
+    # Baseline preferences override; the OOD app passes its own (genome
+    # list etc.) via IGV_PREFS, which should include these lines too.
+    cat > /opt/igv/hazel/prefs.properties << 'EOF'
+PROVISIONING_URL_DEFAULT=/opt/igv/hazel/oauth_disabled.json
+AUTO_UPDATE_GENOMES=FALSE
+EOF
+
+    # Launcher: same JVM flags as upstream igv.sh, plus
+    #  - heap sized to the Slurm allocation (upstream hardcodes -Xmx8g);
+    #    override with IGV_XMX
+    #  - 5 s HTTP connect timeout so any remaining internet lookups fail
+    #    fast instead of hanging for the OS TCP timeout
+    #  - --preferences $IGV_PREFS (default /opt/igv/hazel/prefs.properties)
+    # ~/.igv/java_arguments is still honored.
+    cat > /usr/local/bin/igv << 'EOF'
+#!/bin/bash
+prefix=/opt/igv
+if [[ -z "${IGV_XMX:-}" ]]; then
+    if [[ -n "${SLURM_MEM_PER_NODE:-}" ]]; then
+        IGV_XMX="$(( SLURM_MEM_PER_NODE * 8 / 10 ))m"
+    else
+        IGV_XMX=8g
+    fi
+fi
+user_args=()
+[[ -e "$HOME/.igv/java_arguments" ]] && user_args=("@$HOME/.igv/java_arguments")
+exec "$prefix/jdk-21/bin/java" --module-path="$prefix/lib" "-Xmx${IGV_XMX}" \
+    @"$prefix/igv.args" \
+    -Dsamjdk.snappy.disable=true \
+    -Djava.net.preferIPv4Stack=true \
+    -Djava.net.useSystemProxies=true \
+    -Dsun.net.client.defaultConnectTimeout=5000 \
+    "${user_args[@]}" \
+    --module=org.igv/org.broad.igv.ui.Main \
+    --preferences "${IGV_PREFS:-$prefix/hazel/prefs.properties}" "$@"
+EOF
+    chmod 755 /usr/local/bin/igv
+
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%environment
+    export PATH="/opt/TurboVNC/bin:/usr/local/bin:$PATH"
+    export LANG=C.UTF-8
+    export LC_ALL=C.UTF-8
+
+%runscript
+    exec igv "$@"
+
+%test
+    set -e
+    export PATH="/opt/TurboVNC/bin:/usr/local/bin:$PATH"
+    # VNC + websockify where OOD's vnc template looks for them
+    test -x /opt/TurboVNC/bin/vncserver
+    test -x /opt/TurboVNC/bin/vncserver.turbovnc
+    test -x /opt/TurboVNC/bin/vncpasswd
+    test -x /opt/TurboVNC/bin/Xvnc
+    /opt/websockify/run --help 2>&1 | grep -qi "usage"
+    # Helpers the OOD vnc/before scripts call
+    for c in hostname nc lsof timeout xauth xsetroot xfwm4 xfce4-panel xfsettingsd xfce4-terminal dbus-launch; do
+        command -v "$c" > /dev/null || { echo "missing: $c"; exit 1; }
+    done
+    # IGV: bundled JDK runs and the IGV module resolves on the module path
+    /opt/igv/jdk-21/bin/java -version 2>&1 | grep -q '"21'
+    /opt/igv/jdk-21/bin/java --module-path=/opt/igv/lib --describe-module org.igv | grep -q "org.igv"
+    command -v igv > /dev/null
+    test -s /opt/igv/igv.png
+    grep -q PROVISIONING_URL_DEFAULT /opt/igv/hazel/prefs.properties
+    test -s /opt/igv/hazel/oauth_disabled.json

@@ -2,6 +2,50 @@
 
 This repo has been forked from [ood-bih-igv](https://github.com/bihealth/ood-bih-igv) and customized for the Hazel HPC cluster at NC State
 
+Launches IGV 2.19.9 in an XFCE desktop on a Hazel compute node (OOD `vnc`
+batch_connect template).
+
+## How it works on Hazel
+
+Hazel compute nodes have no VNC server or desktop environment, so the whole
+OOD session (VNC setup, `template/script.sh.erb`, cleanup) runs inside one
+Apptainer image:
+
+- **Image:** `/usr/local/usrapps/nfcore/backend/igv/igv-ood-desktop-2.19.9.sif`
+  (path set in `submit.yml.erb`)
+- **Recipe:** `container/igv-ood-desktop-2.19.9.def`. It is built with the BRC
+  `custom_container_module` pipeline
+  (`/rs1/shares/brc/admin/containers/custom_container_module`, `tools/igv-ood-desktop/`),
+  which is the build source; keep the copy here in sync.
+- Contents: Ubuntu 24.04, TurboVNC 3.3.2 (with a wrapper that drops OOD's
+  `-nohttpd` flag), websockify 0.13.0 at `/opt/websockify/run`, XFCE, and IGV
+  with its bundled Java 21 at `/opt/igv`.
+
+Rebuild (on the `xfer` partition, which has internet access), then copy the
+`.sif` to the image path above with mode 644:
+
+```bash
+cd /rs1/shares/brc/admin/containers/custom_container_module
+sbatch --export=ALL,GITHUB_URL=https://github.com/igvteam/igv,TOOL_NAME=igv-ood-desktop,DEPLOY=false,PUSH=false \
+    apptainer_build.sh
+```
+
+## Genomes (no internet on compute nodes)
+
+IGV can't reach igv.org from a compute node, so the app starts it with
+per-session preferences that stop every startup download (Google OAuth
+config, hosted genome list, default hg38). IGV starts with no genome unless
+the **Genome** field on the form is set. Users can also load one with
+**Genomes > Load Genome from File**.
+
+Accepted: FASTA (a plain FASTA gets an index created next to it if the folder
+is writable), bgzip FASTA with `.fai` + `.gzi`, IGV `.json`. The script
+checks for inputs IGV would fail on (missing file, plain gzip, an unindexed
+FASTA in a read-only folder) and shows a warning on the desktop.
+
+An optional shared genome list is picked up from
+`/usr/local/usrapps/brc/igv_genomes/genomes.tsv` if it exists.
+
 ## License
 
 - MIT, see `LICENSE` file.

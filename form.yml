@@ -1,52 +1,65 @@
 ---
 cluster: "hazel"
 form:
+  - igv_genome
   - igv_queue
-  - igv_qos
-  - num_hours
-  - num_cpus
+  - num_cores
   - mem_gb
+  - bc_num_hours
+  - bc_email_on_started
 attributes:
+  igv_genome:
+    widget: "text_field"
+    label: "Genome (optional)"
+    value: ""
+    required: false
+    placeholder: "/share/mygroup/me/refs/genome.fa"
+    help: |
+      Full path to a genome on Hazel to open at startup: a FASTA file
+      (`.fa`/`.fasta`, plain or bgzip-compressed with `.fai` + `.gzi`
+      indexes), an IGV `.json` genome, `.2bit`, or GenBank `.gbk`. A plain
+      FASTA without an index gets one created next to it if that folder is
+      writable (otherwise run `samtools faidx` first). Ordinary gzip
+      (`.gz` without `.gzi`) does not work. Leave blank to start with no genome
+      and use **Genomes > Load Genome from File** in IGV. Compute nodes have
+      no internet, so IGV's hosted genomes (hg38 etc.) cannot be downloaded.
   igv_queue:
     widget: select
     label: "Partition / QOS"
     help: |
-      - **compute_partners** — partner queue access (requires a QOS), up to 10 days
+      - **compute_partners / short** — partner nodes, up to 2 hours
+      - **compute_partners / long** — requires partner access, up to 10 days
+      - **compute_partners / p_brc** — BRC members only, up to 10 days
       - **compute / normal** — general nodes (all Hazel users), up to 4 days
+
+      Requesting more hours than the QOS allows makes the job fail to submit.
     options:
-      - [ "compute_partners", "compute_partners:p_brc" ]
-      - [ "compute", "compute:normal" ]
-  igv_qos:
-    widget: "text_field"
-    label: "Specify QOS"
-    help: |
-      - Specify QOS for **compute_partners** partition,
-      - short -- default (2 hour limit)
-      - long -- requires partner access (10 day limit)
-      - p_brc -- requires BRC access (10 day limit)
-      value: short
-  num_hours:
-    widget: "number_field"
-    label: "Running time [hours]"
-    value: 1
-    help: Number of hours to run.
-    min: 1
-    max: 10
-    step: 1
-  num_cpus:
+      - [ "compute_partners / short (2 h max)", "compute_partners:short" ]
+      - [ "compute_partners / long (10 d max)", "compute_partners:long" ]
+      - [ "compute_partners / p_brc (BRC, 10 d max)", "compute_partners:p_brc" ]
+      - [ "compute / normal (4 d max)", "compute:normal" ]
+  num_cores:
     widget: "number_field"
     label: "Number of cores"
-    value: 4
-    help: Number of cores to allocate.
+    value: 2
+    help: IGV is mostly single-threaded; 2-4 cores is plenty.
     min: 1
     max: 32
     step: 1
   mem_gb:
     widget: "number_field"
-    label: "Memory [GiB]"
-    value: 4
-    help: Memory to allocate for job.
+    label: "Memory [GB]"
+    value: 16
+    help: |
+      Memory for the job. IGV's Java heap is set to 80% of this automatically.
+      Large BAM/CRAM views and many tracks need more.
+    min: 4
+    max: 250
+    step: 1
+  bc_num_hours:
+    label: "Running time [hours]"
+    value: 1
+    help: "Max 2 h with short, 96 h with normal, 240 h with long or p_brc."
     min: 1
-    max: 128
-
-
+    max: 240
+    step: 1
