@@ -6,7 +6,6 @@ form:
   - num_cores
   - mem_gb
   - bc_num_hours
-  - bc_email_on_started
 attributes:
   igv_genome:
     widget: "text_field"
@@ -15,12 +14,8 @@ attributes:
     required: false
     placeholder: "/share/mygroup/me/refs/genome.fa"
     help: |
-      Full path to a genome on Hazel to open at startup: a FASTA file
-      (`.fa`/`.fasta`, plain or bgzip-compressed with `.fai` + `.gzi`
-      indexes), an IGV `.json` genome, `.2bit`, or GenBank `.gbk`. A plain
-      FASTA without an index gets one created next to it if that folder is
-      writable (otherwise run `samtools faidx` first). Ordinary gzip
-      (`.gz` without `.gzi`) does not work. Leave blank to start with no genome
+      Provide the full path to a genome on Hazel to open at startup. Accepted formats: FASTA files
+      (`.fa`/`.fasta`), an IGV `.json` genome, `.2bit`, or GenBank `.gbk`. Leave blank to start with no genome
       and use **Genomes > Load Genome from File** in IGV. Compute nodes have
       no internet, so IGV's hosted genomes (hg38 etc.) cannot be downloaded.
   igv_queue:
@@ -33,9 +28,9 @@ attributes:
 
       The running time is capped automatically at the selected QOS limit.
     options:
-      - [ "compute_partners / short (2 h max)", "compute_partners:short" ]
-      - [ "compute_partners / p_brc (BRC, 10 d max)", "compute_partners:p_brc" ]
-      - [ "compute / normal (4 d max)", "compute:normal" ]
+      - [ "compute_partners / short", "compute_partners:short" ]
+      - [ "compute_partners / p_brc", "compute_partners:p_brc" ]
+      - [ "compute / normal", "compute:normal" ]
   num_cores:
     widget: "number_field"
     label: "Number of cores"
