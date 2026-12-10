@@ -6,7 +6,7 @@
 const QOS_MAX_HOURS = {
   short: 2,
   normal: 96,
-  p_brc: 240,
+  // p_brc (240 h) removed: it only runs on n#### nodes, which OnDemand can't proxy.
 };
 
 const queueField = $('#batch_connect_session_context_igv_queue');

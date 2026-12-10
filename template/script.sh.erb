@@ -38,10 +38,11 @@ IGV_LOG="<%= session.staged_root.join("igv.log") %>"
 export IGV_PREFS="<%= session.staged_root.join("igv_prefs.properties") %>"
 cp /opt/igv/hazel/prefs.properties "${IGV_PREFS}"
 
-# Optional shared genome list for Genomes > Load Genome from Server
-# (TSV: menu name <tab> path to .json/.fa <tab> genome id). Until it
-# exists, use an empty local list so that menu never goes online.
-IGV_GENOME_LIST="/usr/local/usrapps/brc/igv_genomes/genomes.tsv"
+# Shared list of sponsored genomes for Genomes > Load Genome from Server
+# (TSV: menu name <tab> path to .json/.fa <tab> genome id; lines starting
+# with # are skipped). The form's Genome dropdown reads the same file. If
+# it is missing, use an empty local list so that menu never goes online.
+IGV_GENOME_LIST="/usr/local/usrapps/nfcore/backend/igv/sponsored_genomes/genomes.tsv"
 if [[ ! -r "${IGV_GENOME_LIST}" ]]; then
   IGV_GENOME_LIST="<%= session.staged_root.join("igv_genomes.tsv") %>"
   : > "${IGV_GENOME_LIST}"
@@ -51,10 +52,21 @@ fi
   echo "DEFAULT_GENOME_KEY="
 } >> "${IGV_PREFS}"
 
-# Genome from the form. Read through a quoted heredoc so spaces, quotes or
-# $ in the path can't break the script.
+# Genome from the form: a sponsored genome's path, "none", or "custom"
+# (then the path typed in igv_genome). An empty choice comes from a session
+# saved before the dropdown existed and also means the typed path. Read
+# through a quoted heredoc so spaces, quotes or $ in the path can't break
+# the script.
+<%-
+  choice = context.igv_genome_choice.to_s.strip
+  genome = case choice
+           when "none" then ""
+           when "custom", "" then context.igv_genome.to_s.strip
+           else choice
+           end
+-%>
 IGV_GENOME="$(cat << 'IGV_GENOME_EOF'
-<%= context.igv_genome.to_s.strip %>
+<%= genome %>
 IGV_GENOME_EOF
 )"
 IGV_GENOME="${IGV_GENOME/#\~/$HOME}"

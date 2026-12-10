@@ -1,0 +1,86 @@
+<%-
+  # Sponsored genomes, read from the same list IGV uses for
+  # Genomes > Load Genome from Server (see template/script.sh.erb).
+  # Columns, tab-separated: menu name, path to .json/.fa, genome id.
+  genome_list = "/usr/local/usrapps/nfcore/backend/igv/sponsored_genomes/genomes.tsv"
+  sponsored = begin
+    File.readlines(genome_list).map(&:strip)
+      .reject { |l| l.empty? || l.start_with?("#", "<") }
+      .map { |l| l.split("\t") }
+      .select { |cols| cols.size >= 2 }
+      .map { |cols| [cols[0].strip, cols[1].strip] }
+  rescue StandardError
+    []
+  end
+-%>
+---
+cluster: "hazel"
+form:
+  - igv_genome_choice
+  - igv_genome
+  - igv_queue
+  - num_cores
+  - mem_gb
+  - bc_num_hours
+attributes:
+  igv_genome_choice:
+    widget: select
+    label: "Genome"
+    help: |
+      A genome to open when IGV starts. Sponsored genomes are kept on Hazel
+      by the BRC and include gene annotations where available; they are also
+      listed in IGV under **Genomes > Load Genome from Server**. Choose
+      **None** to pick a genome inside IGV instead (**Genomes > Load Genome
+      from File**), or **Custom path** to give your own file. Compute nodes
+      have no internet, so IGV's hosted genomes (hg38 etc.) can't be downloaded.
+    options:
+      - [ "None (choose in IGV)", "none", data-hide-igv-genome: true ]
+<%- sponsored.each do |name, path| -%>
+      - [ <%= name.to_json %>, <%= path.to_json %>, data-hide-igv-genome: true ]
+<%- end -%>
+      - [ "Custom path…", "custom" ]
+  igv_genome:
+    widget: "text_field"
+    label: "Custom genome path"
+    value: ""
+    required: false
+    placeholder: "/share/mygroup/me/refs/genome.fa"
+    help: |
+      Full path to a genome on Hazel. Accepted formats: FASTA (`.fa`/`.fasta`),
+      an IGV `.json` genome, `.2bit`, or GenBank `.gbk`.
+  igv_queue:
+    widget: select
+    label: "Partition / QOS"
+    help: |
+      - **compute_partners / short** — partner nodes, up to 2 hours
+      - **compute / normal** — general nodes (all Hazel users), up to 4 days
+
+      The running time is capped automatically at the selected QOS limit.
+    options:
+      - [ "compute_partners / short", "compute_partners:short" ]
+      - [ "compute / normal", "compute:normal" ]
+  num_cores:
+    widget: "number_field"
+    label: "Number of cores"
+    value: 2
+    help: IGV is mostly single-threaded; 2-4 cores is plenty.
+    min: 1
+    max: 32
+    step: 1
+  mem_gb:
+    widget: "number_field"
+    label: "Memory [GB]"
+    value: 16
+    help: |
+      Memory for the job. IGV's Java heap is set to 80% of this automatically.
+      Large BAM/CRAM views and many tracks need more.
+    min: 4
+    max: 250
+    step: 1
+  bc_num_hours:
+    label: "Running time [hours]"
+    value: 1
+    help: "Max 2 h with short, 96 h with normal. Larger values are lowered to the limit."
+    min: 1
+    max: 96
+    step: 1

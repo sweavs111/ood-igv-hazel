@@ -27,3 +27,11 @@ script:
     - "--mem=<%= mem_gb.to_i %>G"
     - "--partition=<%= partition %>"
     - "--qos=<%= qos %>"
+<%- if partition == "compute_partners" && qos == "short" -%>
+    # OnDemand's proxy (host_regex) can't reach the n#### partner nodes, so
+    # sessions there show "failed to connect". Allow only the CPU types of
+    # the reachable c###n## nodes; new node types are left out until added.
+    # Not for p_brc: Hazel only allows BRC's purchased turin/genoa CPUs
+    # there, which exist only on n#### nodes, and rejects this constraint.
+    - "--constraint=broadwell|haswell|skylake|icelake_8358|icelake_6326"
+<%- end -%>
