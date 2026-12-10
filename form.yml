@@ -28,14 +28,12 @@ attributes:
     label: "Partition / QOS"
     help: |
       - **compute_partners / short** — partner nodes, up to 2 hours
-      - **compute_partners / long** — requires partner access, up to 10 days
       - **compute_partners / p_brc** — BRC members only, up to 10 days
       - **compute / normal** — general nodes (all Hazel users), up to 4 days
 
-      Requesting more hours than the QOS allows makes the job fail to submit.
+      The running time is capped automatically at the selected QOS limit.
     options:
       - [ "compute_partners / short (2 h max)", "compute_partners:short" ]
-      - [ "compute_partners / long (10 d max)", "compute_partners:long" ]
       - [ "compute_partners / p_brc (BRC, 10 d max)", "compute_partners:p_brc" ]
       - [ "compute / normal (4 d max)", "compute:normal" ]
   num_cores:
@@ -59,7 +57,7 @@ attributes:
   bc_num_hours:
     label: "Running time [hours]"
     value: 1
-    help: "Max 2 h with short, 96 h with normal, 240 h with long or p_brc."
+    help: "Max 2 h with short, 96 h with normal, 240 h with p_brc. Larger values are lowered to the limit."
     min: 1
     max: 240
     step: 1
