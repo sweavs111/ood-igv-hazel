@@ -1,0 +1,40 @@
+# Site-specific settings for the IGV OnDemand app (template).
+#
+# Copy to site_config.hazel at the app root and replace the placeholder
+# paths below with your own. site_config.hazel is gitignored.
+#
+# Read by form.yml.erb, submit.yml.erb and template/script.sh.erb (parsed
+# in Ruby when OnDemand renders them), and can be sourced by bash scripts
+# such as bin/pre_load_genomes.sh.
+#
+# Keep to plain KEY="value" lines: one per line, no spaces around "=",
+# no $VARIABLES or command substitution (the Ruby side does not expand
+# them). Lines starting with # are ignored.
+
+# Apptainer image with TurboVNC, websockify, XFCE and IGV
+IGV_IMAGE="/path/to/apps/igv/igv-ood-desktop-2.19.9.sif"
+
+# Apptainer module loaded before the session starts
+APPTAINER_MODULE="apptainer/X.Y.Z"
+
+# Filesystems bound into the container
+APPTAINER_BINDPATH="/home,/scratch,/project"
+
+# Folder holding the sponsored genomes
+SPONSORED_GENOMES_DIR="/path/to/apps/igv/sponsored_genomes"
+
+# List of sponsored genomes, used for the form's Genome dropdown and IGV's
+# Genomes > Load Genome from Server. Tab-separated: menu name, path to
+# .json/.fa, genome id. Lines starting with # are skipped.
+SPONSORED_GENOMES_LIST="/path/to/apps/igv/sponsored_genomes/genomes.tsv"
+
+# Genomes for bin/pre_load_genomes.sh to download, relative to the app root
+# (the folder holding this file). Tab-separated: id, name, fasta_url,
+# annotation_url (may be empty), annotation_md5 (may be empty; overrides
+# UCSC's md5sum.txt when its entry is stale). Lines starting with # are
+# skipped.
+GENOME_MANIFEST="bin/genomes_to_download.tsv"
+
+# Samtools image, which also has bgzip and tabix (htslib); used by
+# bin/pre_load_genomes.sh to compress and index the genomes
+HTSLIB_IMAGE="/path/to/images/samtools_1.24.sif"

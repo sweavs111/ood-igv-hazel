@@ -2,7 +2,11 @@
   # Sponsored genomes, read from the same list IGV uses for
   # Genomes > Load Genome from Server (see template/script.sh.erb).
   # Columns, tab-separated: menu name, path to .json/.fa, genome id.
-  genome_list = "/usr/local/usrapps/nfcore/backend/igv/sponsored_genomes/genomes.tsv"
+  # Its location is set in site_config.hazel.
+  site = File.readlines(File.join(__dir__, "site_config.hazel"))
+    .grep(/\A[A-Z_][A-Z0-9_]*=/)
+    .to_h { |l| k, v = l.strip.split("=", 2); [k, v.delete_prefix('"').delete_suffix('"')] }
+  genome_list = site["SPONSORED_GENOMES_LIST"]
   sponsored = begin
     File.readlines(genome_list).map(&:strip)
       .reject { |l| l.empty? || l.start_with?("#", "<") }

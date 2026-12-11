@@ -12,7 +12,7 @@ OOD session (VNC setup, `template/script.sh.erb`, cleanup) runs inside one
 Apptainer image:
 
 - **Image:** `/usr/local/usrapps/nfcore/backend/igv/igv-ood-desktop-2.19.9.sif`
-  (path set in `submit.yml.erb`)
+  (path set in `site_config.hazel`)
 - **Recipe:** `container/igv-ood-desktop-2.19.9.def`. It is built with the BRC
   `custom_container_module` pipeline
   (`/rs1/shares/brc/admin/containers/custom_container_module`, `tools/igv-ood-desktop/`),
@@ -43,8 +43,24 @@ is writable), bgzip FASTA with `.fai` + `.gzi`, IGV `.json`. The script
 checks for inputs IGV would fail on (missing file, plain gzip, an unindexed
 FASTA in a read-only folder) and shows a warning on the desktop.
 
-An optional shared genome list is picked up from
-`/usr/local/usrapps/brc/igv_genomes/genomes.tsv` if it exists.
+Sponsored genomes are listed in the file named by `SPONSORED_GENOMES_LIST`
+in `site_config.hazel`; the form's Genome dropdown and IGV's **Genomes > Load
+Genome from Server** both read it.
+
+## Site settings
+
+Site-specific paths (container image, Apptainer module and bind paths,
+sponsored genome location) live in `site_config.hazel` at the app root. It
+is gitignored; to set up a new checkout, copy the template and fill in your
+paths:
+
+```bash
+cp site_config.template site_config.hazel
+```
+
+The form, job script and `bin/pre_load_genomes.sh` all fail without it. It
+uses plain `KEY="value"` lines so the ERB templates can parse it and bash
+scripts can `source` it.
 
 ## License
 

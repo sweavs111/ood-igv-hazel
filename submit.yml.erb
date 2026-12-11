@@ -1,6 +1,9 @@
 <%-
   partition, qos = igv_queue.split(":")
-  image = "/usr/local/usrapps/nfcore/backend/igv/igv-ood-desktop-2.19.9.sif"
+  # Site paths and versions: see site_config.hazel
+  site = File.readlines(File.join(__dir__, "site_config.hazel"))
+    .grep(/\A[A-Z_][A-Z0-9_]*=/)
+    .to_h { |l| k, v = l.strip.split("=", 2); [k, v.delete_prefix('"').delete_suffix('"')] }
 -%>
 ---
 batch_connect:
@@ -12,13 +15,13 @@ batch_connect:
   # cleanup) is written to container.sh and run inside the image, because
   # Hazel's compute nodes have no VNC server or desktop environment.
   script_wrapper: |
-    module load apptainer/1.4.2-1
+    module load <%= site["APPTAINER_MODULE"] %>
     cat << "CONTAINER_EOF" > container.sh
     %s
     CONTAINER_EOF
     chmod u+x container.sh
-    export APPTAINER_BINDPATH="/share,/rs1,/rsstu,/gpfs_common,/gpfs_backup,/usr/local/usrapps"
-    apptainer exec "<%= image %>" /bin/bash "$(readlink -f container.sh)"
+    export APPTAINER_BINDPATH="<%= site["APPTAINER_BINDPATH"] %>"
+    apptainer exec "<%= site["IGV_IMAGE"] %>" /bin/bash "$(readlink -f container.sh)"
 script:
   native:
     - "--nodes=1"

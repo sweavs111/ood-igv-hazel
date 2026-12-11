@@ -42,7 +42,13 @@ cp /opt/igv/hazel/prefs.properties "${IGV_PREFS}"
 # (TSV: menu name <tab> path to .json/.fa <tab> genome id; lines starting
 # with # are skipped). The form's Genome dropdown reads the same file. If
 # it is missing, use an empty local list so that menu never goes online.
-IGV_GENOME_LIST="/usr/local/usrapps/nfcore/backend/igv/sponsored_genomes/genomes.tsv"
+<%-
+  # Set in site_config.hazel at the app root
+  site = File.readlines(session.app.root.join("site_config.hazel"))
+    .grep(/\A[A-Z_][A-Z0-9_]*=/)
+    .to_h { |l| k, v = l.strip.split("=", 2); [k, v.delete_prefix('"').delete_suffix('"')] }
+-%>
+IGV_GENOME_LIST="<%= site["SPONSORED_GENOMES_LIST"] %>"
 if [[ ! -r "${IGV_GENOME_LIST}" ]]; then
   IGV_GENOME_LIST="<%= session.staged_root.join("igv_genomes.tsv") %>"
   : > "${IGV_GENOME_LIST}"

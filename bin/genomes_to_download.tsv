@@ -1,0 +1,6 @@
+#id	name	fasta_url	annotation_url	annotation_md5
+hg38	Human (GRCh38/hg38)	https://hgdownload.gi.ucsc.edu/goldenPath/hg38/bigZips/hg38.fa.gz	https://hgdownload.gi.ucsc.edu/goldenPath/hg38/bigZips/genes/hg38.ncbiRefSeq.gtf.gz	6a585655a3e67150264b792b758372a2
+hs1	Human (T2T-CHM13 v2.0/hs1)	https://hgdownload.gi.ucsc.edu/goldenPath/hs1/bigZips/hs1.fa.gz	https://hgdownload.gi.ucsc.edu/goldenPath/hs1/bigZips/genes/hs1.ncbiRefSeq.gtf.gz
+mm39	Mouse (GRCm39/mm39)	https://hgdownload.gi.ucsc.edu/goldenPath/mm39/bigZips/mm39.fa.gz	https://hgdownload.gi.ucsc.edu/goldenPath/mm39/bigZips/genes/mm39.ncbiRefSeq.gtf.gz
+dm6	D. melanogaster (BDGP Release 6 + ISO1 MT/dm6)	https://hgdownload.gi.ucsc.edu/goldenPath/dm6/bigZips/dm6.fa.gz	https://hgdownload.gi.ucsc.edu/goldenPath/dm6/bigZips/genes/dm6.ncbiRefSeq.gtf.gz
+danRer11	zebrafish (GRCz11/danRer11)	https://hgdownload.gi.ucsc.edu/goldenPath/danRer11/bigZips/danRer11.fa.gz	https://hgdownload.gi.ucsc.edu/goldenPath/danRer11/bigZips/genes/danRer11.ncbiRefSeq.gtf.gz

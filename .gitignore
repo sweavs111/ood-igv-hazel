@@ -357,3 +357,9 @@ tags
 .vim
 
 # End of https://www.gitignore.io/api/vim,node,ruby,linux,emacs,python
+
+# pre_load_genomes.sh job logs
+bin/*.out
+
+# Site-specific settings (copy from site_config.template)
+site_config.hazel
