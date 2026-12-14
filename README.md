@@ -79,12 +79,24 @@ a session.
 
 ## Deploying to production
 
-Develop and test in your OnDemand dev sandbox (this working copy), then
+Develop in this working copy, test in your OnDemand dev sandbox, then
 release with `bin/deploy.sh`, which copies the app to `DEPLOY_DIR` (set in
 `site_config.hazel`; on Hazel `/usr/local/usrapps/nfcore/igv`).
 
-1. Test the change in the dev sandbox: launch a session and check that it
-   works (and that a line appears in the usage log).
+1. Test the change in the dev sandbox: copy your working tree there, then
+   launch a session and check that it works (and that a line appears in
+   the usage log):
+
+   ```bash
+   bin/deploy.sh --dev -n   # dry run
+   bin/deploy.sh --dev      # sync the working tree to DEV_DEPLOY_DIR
+   ```
+
+   `--dev` deploys to `DEV_DEPLOY_DIR` (set in `site_config.hazel`, e.g.
+   `~/ondemand/dev/igv`). Unlike a production deploy it copies uncommitted
+   edits and untracked (not gitignored) files, and doesn't require a commit
+   or push. It still syncs with `rsync --delete`, so point it at a folder
+   used only for this (not a git clone you work in).
 2. Commit and push:
 
    ```bash

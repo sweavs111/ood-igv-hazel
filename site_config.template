@@ -48,3 +48,8 @@ USAGE_LOG="/path/to/apps/igv/logs/ood_igv.log"
 # Production folder for bin/deploy.sh: where OnDemand serves this app from
 # (or the folder its sys app links to). Synced with rsync --delete.
 DEPLOY_DIR="/path/to/ood/apps/igv"
+
+# Dev sandbox for bin/deploy.sh --dev: your OnDemand dev app folder, e.g.
+# /home/<user>/ondemand/dev/igv. Gets the working tree (uncommitted edits
+# included), synced with rsync --delete. Leave empty if you don't use it.
+DEV_DEPLOY_DIR="/home/<user>/ondemand/dev/igv"
