@@ -79,20 +79,57 @@ a session.
 
 ## Deploying to production
 
-`bin/deploy.sh` copies the app to `DEPLOY_DIR` (set in `site_config.hazel`):
+Develop and test in your OnDemand dev sandbox (this working copy), then
+release with `bin/deploy.sh`, which copies the app to `DEPLOY_DIR` (set in
+`site_config.hazel`; on Hazel `/usr/local/usrapps/nfcore/igv`).
+
+1. Test the change in the dev sandbox: launch a session and check that it
+   works (and that a line appears in the usage log).
+2. Commit and push:
+
+   ```bash
+   git commit -am "Describe the change"
+   git push
+   ```
+
+3. Preview, then deploy:
+
+   ```bash
+   bin/deploy.sh -n   # dry run: list what would change
+   bin/deploy.sh      # deploy
+   ```
+
+4. Check the result: `.deployed` in the production folder shows the
+   deployed commit, date and user:
+
+   ```bash
+   cat /usr/local/usrapps/nfcore/igv/.deployed
+   ```
+
+Users pick up form changes the next time they open the app; if a change
+doesn't show, they can restart their web server (**Help > Restart Web
+Server**).
+
+**First deploy only:** OnDemand must be pointed at `DEPLOY_DIR` once, by
+linking it into the system apps folder (the same way as the nf-core apps).
+
+**What the script does:** it deploys the committed `HEAD` (not uncommitted
+edits) plus your `site_config.hazel`, and leaves out `bin/`, `container/`
+and `.gitignore`. It refuses to run if the working tree has uncommitted
+changes or `HEAD` isn't pushed (`--force` overrides; `HEAD` is still what
+gets deployed). The folder is synced with `rsync --delete`, so it ends up
+matching the commit exactly, and any hand edits there are lost. As a
+safeguard it won't sync into a non-empty folder that has no `.deployed`
+file unless you pass `--init`.
+
+**Rolling back:** there is no backup copy. Deploy the earlier commit
+instead (only commits from `0499504` on include `bin/deploy.sh`):
 
 ```bash
-bin/deploy.sh -n   # dry run: list what would change
-bin/deploy.sh      # deploy
+git checkout <commit>
+bin/deploy.sh --force   # a detached HEAD has no upstream, so --force
+git checkout master
 ```
-
-It deploys the committed `HEAD` (not uncommitted edits) plus your
-`site_config.hazel`, and leaves out `bin/` and `container/`. It refuses to
-run if the working tree has uncommitted changes or `HEAD` isn't pushed
-(`--force` overrides). The folder is synced with `rsync --delete`; a
-`.deployed` file there records the commit, date and user. As a safeguard it
-won't sync into a non-empty folder that has no `.deployed` file unless you
-pass `--init`.
 
 ## License
 
