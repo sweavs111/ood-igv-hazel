@@ -44,3 +44,7 @@ HTSLIB_IMAGE="/path/to/images/samtools_1.24.sif"
 # compute nodes, e.g. mode 622 in a 711 directory. Leave empty to turn
 # usage logging off.
 USAGE_LOG="/path/to/apps/igv/logs/ood_igv.log"
+
+# Production folder for bin/deploy.sh: where OnDemand serves this app from
+# (or the folder its sys app links to). Synced with rsync --delete.
+DEPLOY_DIR="/path/to/ood/apps/igv"

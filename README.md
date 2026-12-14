@@ -77,6 +77,23 @@ sponsored genome's id. For how long a session ran, use
 compute nodes (e.g. mode 622 in a 711 directory). Writing to it never stops
 a session.
 
+## Deploying to production
+
+`bin/deploy.sh` copies the app to `DEPLOY_DIR` (set in `site_config.hazel`):
+
+```bash
+bin/deploy.sh -n   # dry run: list what would change
+bin/deploy.sh      # deploy
+```
+
+It deploys the committed `HEAD` (not uncommitted edits) plus your
+`site_config.hazel`, and leaves out `bin/` and `container/`. It refuses to
+run if the working tree has uncommitted changes or `HEAD` isn't pushed
+(`--force` overrides). The folder is synced with `rsync --delete`; a
+`.deployed` file there records the commit, date and user. As a safeguard it
+won't sync into a non-empty folder that has no `.deployed` file unless you
+pass `--init`.
+
 ## License
 
 - MIT, see `LICENSE` file.
