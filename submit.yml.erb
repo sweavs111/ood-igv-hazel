@@ -4,6 +4,28 @@
   site = File.readlines(File.join(__dir__, "site_config.hazel"))
     .grep(/\A[A-Z_][A-Z0-9_]*=/)
     .to_h { |l| k, v = l.strip.split("=", 2); [k, v.delete_prefix('"').delete_suffix('"')] }
+
+  # Usage log (USAGE_LOG in site_config.hazel; unset or empty = off).
+  # Genome is logged as "none", "custom" (never the user's own path) or the
+  # sponsored genome's id from SPONSORED_GENOMES_LIST.
+  usage_log = site["USAGE_LOG"].to_s
+  igv_version = File.basename(site["IGV_IMAGE"].to_s)[/\d+(\.\d+)+/] || "unknown"
+  genome_choice = igv_genome_choice.to_s.strip
+  genome_logged =
+    case genome_choice
+    when "none" then "none"
+    when "custom", "" then "custom"
+    else
+      begin
+        File.readlines(site["SPONSORED_GENOMES_LIST"].to_s)
+          .map { |l| l.chomp.split("\t") }
+          .find { |cols| cols[1].to_s.strip == genome_choice }&.at(2)&.strip
+      rescue StandardError
+        nil
+      end || File.basename(genome_choice)
+    end
+  log_fields = [partition, qos, num_cores.to_i, mem_gb.to_i, bc_num_hours.to_i, genome_logged]
+    .map { |f| f.to_s.gsub(/[^A-Za-z0-9._-]/, "_") }.join("|")
 -%>
 ---
 batch_connect:
@@ -15,6 +37,14 @@ batch_connect:
   # cleanup) is written to container.sh and run inside the image, because
   # Hazel's compute nodes have no VNC server or desktop environment.
   script_wrapper: |
+<%- unless usage_log.empty? -%>
+    # Append one line per session start to the usage log, on the host
+    # (outside the container). Fixed columns, so `cut -d '|' -f N` works:
+    #   timestamp|user|group|app|version|slurm_job_id|partition|qos|cores|mem_gb|hours|genome
+    # For how long a session ran, join on slurm_job_id with sacct. The log
+    # is append-only for users; a write failure never stops a session.
+    { echo "$(TZ=America/New_York date --iso-8601=seconds)|${USER:-$(id -un)}|${GROUP:-$(id -gn)}|igv|<%= igv_version %>|${SLURM_JOB_ID:-}|<%= log_fields %>" >> "<%= usage_log %>"; } 2>/dev/null || true
+<%- end -%>
     module load <%= site["APPTAINER_MODULE"] %>
     cat << "CONTAINER_EOF" > container.sh
     %s

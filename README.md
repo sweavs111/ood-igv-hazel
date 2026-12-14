@@ -62,6 +62,21 @@ The form, job script and `bin/pre_load_genomes.sh` all fail without it. It
 uses plain `KEY="value"` lines so the ERB templates can parse it and bash
 scripts can `source` it.
 
+## Usage logging
+
+If `USAGE_LOG` is set in `site_config.hazel`, each session appends one line
+to that file when it starts:
+
+```
+timestamp|user|group|app|version|slurm_job_id|partition|qos|cores|mem_gb|hours|genome
+```
+
+`genome` is `none`, `custom` (the user's own path is not logged) or the
+sponsored genome's id. For how long a session ran, use
+`sacct -j <slurm_job_id>`. The log must be append-writable by users from
+compute nodes (e.g. mode 622 in a 711 directory). Writing to it never stops
+a session.
+
 ## License
 
 - MIT, see `LICENSE` file.
