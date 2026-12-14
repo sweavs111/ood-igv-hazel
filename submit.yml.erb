@@ -26,6 +26,52 @@
     end
   log_fields = [partition, qos, num_cores.to_i, mem_gb.to_i, bc_num_hours.to_i, genome_logged]
     .map { |f| f.to_s.gsub(/[^A-Za-z0-9._-]/, "_") }.join("|")
+
+  # Check a custom genome path before the job is submitted. OnDemand renders
+  # this file as the user, before sbatch; an error raised here stops the
+  # submit and its message is shown on the form, which keeps the user's
+  # input. template/script.sh.erb repeats the main checks in the job, for
+  # files that change while the job waits in the queue.
+  if genome_choice == "custom" || genome_choice.empty?
+    path = igv_genome.to_s.strip.sub(/\A~(?=\/|\z)/) { Dir.home }
+    unless path.empty?
+      # The job runs in a container that only sees the bind paths and $HOME
+      visible = site["APPTAINER_BINDPATH"].to_s.split(",")
+        .map { |b| b.split(":").first.to_s.strip }.reject(&:empty?) + [Dir.home]
+      visible_text = (visible[0...-1].join(", ") + " and your home folder")
+      visible_all = (visible + visible.map { |d| File.realpath(d) rescue nil }).compact.uniq
+      inside = ->(p) { visible_all.any? { |d| p == d || p.start_with?(d.chomp("/") + "/") } }
+      fasta = path.match?(/\.(fa|fasta|fna|fas)\z/i)
+
+      error =
+        if !path.start_with?("/")
+          "Custom genome path '#{path}' must be a full path starting with / " \
+          "(for example /share/mygroup/me/refs/genome.fa)."
+        elsif !File.exist?(path)
+          "Custom genome '#{path}' doesn't exist. Check the path for typos; " \
+          "you can copy a file's full path from the Files app."
+        elsif File.directory?(path)
+          "Custom genome '#{path}' is a folder. Give the path to the genome " \
+          "file in it (.fa, .fasta, .json, .2bit or .gbk)."
+        elsif !File.readable?(path)
+          "You don't have permission to read the custom genome '#{path}'."
+        elsif !inside.(path) || !inside.(File.realpath(path))
+          "IGV can't see '#{path}': it runs in a container that can only " \
+          "open files under #{visible_text}. Copy the genome (and any index " \
+          "files) to your scratch space and use that path."
+        elsif path.end_with?(".gz") && !(File.exist?("#{path}.fai") && File.exist?("#{path}.gzi"))
+          "IGV can't open '#{path}': a gzipped FASTA must be compressed with " \
+          "bgzip and have .fai and .gzi index files next to it ('samtools " \
+          "faidx' creates both for a bgzip file). Or decompress it to your " \
+          "scratch space (gunzip -c genome.fa.gz > genome.fa) and use that."
+        elsif fasta && !File.exist?("#{path}.fai") && !File.writable?(File.dirname(path))
+          "'#{path}' has no .fai index, and IGV can't create one because you " \
+          "can't write to that folder. Copy the FASTA to your scratch space " \
+          "(or run 'samtools faidx' on a copy) and use that path."
+        end
+      raise error if error
+    end
+  end
 -%>
 ---
 batch_connect:

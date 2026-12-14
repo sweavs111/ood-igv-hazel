@@ -39,9 +39,13 @@ the **Genome** field on the form is set. Users can also load one with
 **Genomes > Load Genome from File**.
 
 Accepted: FASTA (a plain FASTA gets an index created next to it if the folder
-is writable), bgzip FASTA with `.fai` + `.gzi`, IGV `.json`. The script
-checks for inputs IGV would fail on (missing file, plain gzip, an unindexed
-FASTA in a read-only folder) and shows a warning on the desktop.
+is writable), bgzip FASTA with `.fai` + `.gzi`, IGV `.json`. A custom path
+is checked when the form is submitted (`submit.yml.erb`): a relative or
+missing path, a folder, an unreadable file, a file outside the container's
+bind paths, plain gzip, or an unindexed FASTA in a folder the user can't
+write to stops the submit, and OnDemand shows the reason on the form. The
+job script repeats the main checks (for files that change while the job is
+queued) and shows a warning on the desktop.
 
 Sponsored genomes are listed in the file named by `SPONSORED_GENOMES_LIST`
 in `site_config.hazel`; the form's Genome dropdown and IGV's **Genomes > Load

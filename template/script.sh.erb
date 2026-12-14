@@ -82,6 +82,8 @@ warn() { echo "WARNING: $*"; warnings+=("$*"); }
 # Each failure below was checked on Hazel: IGV either says nothing (missing
 # file, plain gzip) or shows several error dialogs (read-only, no index)
 # and ends up with an empty genome, so catch them before launching.
+# submit.yml.erb already refuses a bad custom path on the form; these
+# catch files that changed while the job was queued, and sponsored genomes.
 if [[ -n "${IGV_GENOME}" ]]; then
   if [[ ! -f "${IGV_GENOME}" || ! -r "${IGV_GENOME}" ]]; then
     warn "Genome '${IGV_GENOME}' is not a readable file, so IGV started without a genome. Use Genomes > Load Genome from File."
